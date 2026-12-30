@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning Tracker</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#64748b;--line:#e2e8f0;--accent:#2563eb;--accent-soft:#eff6ff;--green:#16a34a;--shadow:0 8px 28px rgba(15,23,42,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:34px 20px 60px}
+header{margin-bottom:24px}
+.eyebrow{font-size:.75rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.15;margin:8px 0}
+.subtitle{color:var(--muted);max-width:720px;margin:0}
+.summary{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin:24px 0}
+.panel,.phase{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.panel{padding:20px}
+.progress-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.percent{font-size:2rem;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums}
+.track{height:11px;background:#e8edf5;border-radius:99px;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#16a34a);border-radius:99px;transition:width .25s}
+.stats{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:.88rem}
+.stats strong{color:var(--text)}
+.controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+button{border:1px solid var(--line);background:#fff;color:var(--text);padding:9px 13px;border-radius:10px;font-weight:650;cursor:pointer}
+button:hover{border-color:#94a3b8;background:#f8fafc}
+button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+button.danger{color:#b91c1c}
+.note{font-size:.84rem;color:var(--muted);margin-top:10px}
+.phase{margin:16px 0;overflow:hidden}
+.phase-head{padding:17px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer}
+.phase-head:hover{background:#fafcff}
+.phase-title{display:flex;align-items:center;gap:12px}
+.phase-num{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-weight:800;flex:none}
+.phase h2{font-size:1.08rem;margin:0}
+.phase-meta{font-size:.82rem;color:var(--muted);margin-top:2px}
+.phase-count{font-size:.82rem;color:var(--muted);white-space:nowrap}
+.phase-body{border-top:1px solid var(--line);padding:4px 20px 18px}
+.module{margin-top:16px}
+.module h3{font-size:.96rem;margin:0 0 9px;color:#334155}
+.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 20px}
+.item{display:flex;align-items:flex-start;gap:10px;padding:7px 8px;border-radius:8px;color:#334155}
+.item:hover{background:#f8fafc}
+.item input{width:17px;height:17px;margin:3px 0 0;accent-color:var(--green);flex:none;cursor:pointer}
+.item span{flex:1}
+.item.done span{text-decoration:line-through;color:#94a3b8}
+.project{margin-top:17px;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1}
+.project strong{display:block;margin-bottom:5px}
+.project ul{margin:0;padding-left:20px;color:#475569}
+footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:26px}
+@media(max-width:700px){.summary{grid-template-columns:1fr}.items{grid-template-columns:1fr}.phase-head{padding:15px}.phase-body{padding:4px 15px 16px}.wrap{padding:25px 13px 45px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Your learning workspace</div>
+  <h1>React + TypeScript Roadmap</h1>
+  <p class="subtitle">Track every topic from JavaScript foundations to professional React projects. Tick a topic when you can explain it and use it without copying the example.</p>
+</header>
+
+<section class="summary">
+  <div class="panel">
+    <div class="progress-top"><div><strong>Overall progress</strong><div class="note" style="margin:2px 0 0">All lessons and project milestones</div></div><div class="percent" id="percent">0%</div></div>
+    <div class="track"><div class="fill" id="progressFill"></div></div>
+    <div class="stats"><span><strong id="doneCount">0</strong> completed</span><span><strong id="totalCount">0</strong> total steps</span><span><strong id="remainingCount">0</strong> remaining</span></div>
+  </div>
+  <div class="panel">
+    <strong>Tracker controls</strong>
+    <p class="note">Your progress is saved automatically in this browser on this device.</p>
+    <div class="controls">
+      <button id="expandAll">Expand all</button>
+      <button id="collapseAll">Collapse all</button>
+      <button class="danger" id="reset">Reset progress</button>
+    </div>
+    <div class="note" id="saveStatus" aria-live="polite">Progress is stored locally.</div>
+  </div>
+</section>
+
+<main id="roadmap"></main>
+<footer>Tip: Save this HTML file and open it in Chrome. Your progress stays in this browser unless you clear site data or reset it.</footer>
+</div>
+<script>
+const roadmap = [
+{phase:"JavaScript fundamentals",weeks:"Weeks 1–3",modules:[
+["Module 1 · JavaScript introduction",["What is JavaScript?","How JavaScript executes in the browser","Set up the development environment","Variables: var, let and const","Data types","Operators","Type conversion and coercion","Comments and basic debugging"]],
+["Module 2 · Control flow",["if, else if and else","switch statements","Ternary operator","for loop","while loop","do-while loop","break and continue"]],
+["Module 3 · Functions",["Function declarations","Function expressions","Parameters and arguments","Return statements","Arrow functions","Default parameters","Scope: global, function and block scope","Hoisting","Closures"]],
+["Module 4 · Arrays and objects",["Creating and accessing arrays","Array methods: push, pop, shift and unshift","map()","filter()","reduce()","find() and findIndex()","forEach()","Creating objects","Object properties and methods","Destructuring","Spread and rest operators","Optional chaining","Nullish coalescing"]],
+["Module 5 · Modern JavaScript",["Template literals","Callback functions","Higher-order functions","Synchronous vs asynchronous JavaScript","Promises","async and await","try and catch","Fetch API","ES modules: import and export","DOM fundamentals","Event handling"]],
+["Mini projects",["Calculator","Student marks management","Todo application using JavaScript","Simple API data fetcher"]]
+],projects:[]},
+{phase:"TypeScript fundamentals",weeks:"Week 4",modules:[
+["Module 6 · TypeScript basics",["What is TypeScript?","JavaScript vs TypeScript","Why TypeScript is used","Install and configure TypeScript","Type inference","Type annotations","String, number and boolean types","Arrays and tuples","any, unknown and never","void and undefined","Union types","Literal types"]],
+["Module 7 · Advanced TypeScript basics",["Type aliases","Interfaces","Optional properties","Readonly properties","Extending interfaces","Intersection types","Function parameter and return types","Function overloads","Enums","Type narrowing","Type guards","Generics","Utility types: Partial, Pick, Omit, Record and Required","Understanding tsconfig.json"]]
+],projects:["Build a type-safe student management application."]},
+{phase:"React fundamentals",weeks:"Weeks 5–6",modules:[
+["Module 8 · Introduction to React",["What is React?","Why React?","Library vs framework","How React works","Understanding single-page applications (SPAs)","Virtual DOM and reconciliation","Create a React application using Vite","Understand the project structure","Understand package.json","Understand node_modules","JSX and TSX"]],
+["Module 9 · Components and props",["What are components?","Functional components","Component naming conventions","Component composition","Props","Props with TypeScript","Children props","Default props and optional props","Reusable components"]],
+["Module 10 · Rendering and events",["Rendering elements","Conditional rendering","Rendering lists","Understanding keys","Event handling","Event handlers with TypeScript","Handling user input","Controlled components"]]
+],projects:["Build a reusable student profile application."]},
+{phase:"React Hooks",weeks:"Weeks 7–8",modules:[
+["Module 11 · State management",["What is state?","Understanding useState","Updating state","State vs props","Updating objects in state","Updating arrays in state","Functional state updates","Understanding state immutability"]],
+["Module 12 · Effects and references",["Understanding useEffect","Effect dependencies","Cleanup functions","Fetching API data using useEffect","Understanding useRef","DOM references","Persisting values using refs"]],
+["Module 13 · Additional hooks",["useContext","useReducer","Custom hooks","useMemo","useCallback","When not to use memoization","Rules of Hooks"]]
+],projects:["Build a task management application with React and TypeScript."]},
+{phase:"Intermediate React development",weeks:"Weeks 9–10",modules:[
+["Module 14 · Routing",["What is client-side routing?","Introduction to React Router","BrowserRouter","Routes and Route","Link and NavLink","useNavigate","Dynamic routes","URL parameters","Query parameters","Nested routes","Protected routes","Not-found pages"]],
+["Module 15 · Forms",["Form handling","Controlled vs uncontrolled components","Form validation","Handling errors","Form submission","React Hook Form","Zod validation","Type-safe forms"]],
+["Module 16 · API integration",["What is an API?","HTTP methods","HTTP status codes","REST API fundamentals","Fetch API in React","Axios","GET, POST, PUT, PATCH and DELETE","Loading states","Error handling","Authentication basics","JWT fundamentals"]]
+],projects:["Build a student management dashboard connected to a REST API."]},
+{phase:"Advanced React ecosystem",weeks:"Weeks 11–12",modules:[
+["Module 17 · State management",["Why global state management?","Context API","Prop drilling","Zustand","Redux fundamentals","Redux Toolkit","Local state vs global state","Choose the right state management solution"]],
+["Module 18 · Server state",["What is server state?","Introduction to TanStack Query","useQuery","useMutation","Query invalidation","Caching","Refetching","Optimistic updates"]],
+["Module 19 · Performance optimization",["React.memo","useMemo","useCallback","Lazy loading","Code splitting","Suspense","Error boundaries","Avoiding unnecessary re-renders","React DevTools"]]
+],projects:[]},
+{phase:"Professional development skills",weeks:"Week 13",modules:[
+["Module 20 · Project architecture",["Folder structure","Feature-based architecture","Component organization","Separation of concerns","Reusable custom hooks","Service/API layers","Environment variables","Configuration management"]],
+["Module 21 · Development tools",["Chrome DevTools","React Developer Tools","ESLint","Prettier","Git fundamentals","GitHub workflow","npm and package management","Browser debugging","Network debugging"]],
+["Module 22 · Testing",["Unit testing fundamentals","Vitest","React Testing Library","Component testing","Integration testing","Basic end-to-end testing with Playwright"]]
+],projects:[]},
+{phase:"Real-world projects",weeks:"Weeks 14–16",modules:[
+["Project 1 · Task Management System",["CRUD operations","Component reuse","State management","TypeScript interfaces"]],
+["Project 2 · E-commerce frontend",["Product listing","Shopping cart","Routing","API integration","Global state"]],
+["Project 3 · Professional admin dashboard",["Authentication","Protected routes","API integration","TanStack Query","Responsive design","Testing"]]
+],projects:[]}
+];
+
+const STORAGE_KEY = "react-ts-roadmap-progress-v1";
+let completed = new Set();
+try { completed = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")); } catch { completed = new Set(); }
+
+const roadmapEl = document.getElementById("roadmap");
+let allIds = [];
+roadmap.forEach((phase, pi) => {
+  const section = document.createElement("section");
+  section.className = "phase";
+  const head = document.createElement("div");
+  head.className = "phase-head";
+  head.tabIndex = 0;
+  head.setAttribute("role","button");
+  head.setAttribute("aria-expanded","true");
+  const titleWrap = document.createElement("div");
+  titleWrap.className = "phase-title";
+  const num = document.createElement("div");
+  num.className = "phase-num";
+  num.textContent = String(pi+1);
+  const titleBox = document.createElement("div");
+  const h = document.createElement("h2");
+  h.textContent = phase.phase;
+  const meta = document.createElement("div");
+  meta.className = "phase-meta";
+  meta.textContent = phase.weeks;
+  titleBox.append(h,meta);
+  titleWrap.append(num,titleBox);
+  const count = document.createElement("div");
+  count.className = "phase-count";
+  count.id = `phase-count-${pi}`;
+  head.append(titleWrap,count);
+  const body = document.createElement("div");
+  body.className = "phase-body";
+  head.addEventListener("click",()=>toggleSection(head,body));
+  head.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleSection(head,body);}});
+  phase.modules.forEach((mod, mi) => {
+    const module = document.createElement("div");
+    module.className = "module";
+    const mh = document.createElement("h3");
+    mh.textContent = mod[0];
+    const items = document.createElement("div");
+    items.className = "items";
+    mod[1].forEach((label, ti) => {
+      const id = `p${pi}-m${mi}-t${ti}`;
+      allIds.push(id);
+      const row = document.createElement("label");
+      row.className = "item";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.dataset.id = id;
+      input.checked = completed.has(id);
+      const span = document.createElement("span");
+      span.textContent = label;
+      row.append(input,span);
+      if(input.checked) row.classList.add("done");
+      input.addEventListener("change",()=>{
+        if(input.checked){completed.add(id);row.classList.add("done");}
+        else{completed.delete(id);row.classList.remove("done");}
+        saveAndUpdate();
+      });
+      items.append(row);
+    });
+    module.append(mh,items);
+    body.append(module);
+  });
+  if(phase.projects.length){
+    const project = document.createElement("div");
+    project.className = "project";
+    const strong = document.createElement("strong");
+    strong.textContent = "Project milestone";
+    const ul = document.createElement("ul");
+    phase.projects.forEach((p, idx)=>{
+      const id=`p${pi}-project-${idx}`;
+      allIds.push(id);
+      const li=document.createElement("li");
+      const label=document.createElement("label");
+      label.className="item";
+      label.style.padding="3px 0";
+      const input=document.createElement("input");
+      input.type="checkbox";input.dataset.id=id;input.checked=completed.has(id);
+      const span=document.createElement("span");span.textContent=p;
+      if(input.checked)label.classList.add("done");
+      input.addEventListener("change",()=>{
+        if(input.checked){completed.add(id);label.classList.add("done");}
+        else{completed.delete(id);label.classList.remove("done");}
+        saveAndUpdate();
+      });
+      label.append(input,span);li.append(label);ul.append(li);
+    });
+    project.append(strong,ul);body.append(project);
+  }
+  section.append(head,body);roadmapEl.append(section);
+});
+
+function toggleSection(head,body){
+  const open=body.hidden;
+  body.hidden=!open;
+  head.setAttribute("aria-expanded",String(open));
+}
+function saveAndUpdate(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify([...completed]));
+  updateProgress();
+  document.getElementById("saveStatus").textContent="Saved just now in this browser.";
+}
+function updateProgress(){
+  const total=allIds.length;
+  const done=allIds.filter(id=>completed.has(id)).length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById("percent").textContent=pct+"%";
+  document.getElementById("progressFill").style.width=pct+"%";
+  document.getElementById("doneCount").textContent=done;
+  document.getElementById("totalCount").textContent=total;
+  document.getElementById("remainingCount").textContent=total-done;
+  roadmap.forEach((phase,pi)=>{
+    const ids=allIds.filter(id=>id.startsWith(`p${pi}-`));
+    const d=ids.filter(id=>completed.has(id)).length;
+    document.getElementById(`phase-count-${pi}`).textContent=`${d}/${ids.length} complete`;
+  });
+}
+document.getElementById("expandAll").addEventListener("click",()=>{
+  document.querySelectorAll(".phase-body").forEach(b=>b.hidden=false);
+  document.querySelectorAll(".phase-head").forEach(h=>h.setAttribute("aria-expanded","true"));
+});
+document.getElementById("collapseAll").addEventListener("click",()=>{
+  document.querySelectorAll(".phase-body").forEach(b=>b.hidden=true);
+  document.querySelectorAll(".phase-head").forEach(h=>h.setAttribute("aria-expanded","false"));
+});
+document.getElementById("reset").addEventListener("click",()=>{
+  if(!confirm("Reset all your React + TypeScript learning progress? This cannot be undone."))return;
+  completed.clear();
+  document.querySelectorAll('input[type="checkbox"]').forEach(input=>{
+    input.checked=false;input.closest(".item").classList.remove("done");
+  });
+  saveAndUpdate();
+});
+updateProgress();
+</script>
+</body>
+</html>
